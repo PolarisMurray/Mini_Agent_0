@@ -1,12 +1,8 @@
-import json
-import textwrap
-from pathlib import Path
-from typing import Literal
-
-
-WORKDIR = Path.cwd().resolve()
-
 ## 3 Gates: Black list, Rules Table, Ask_User
+#
+# File paths are NOT checked here: filesystem.safe_path refuses any
+# path outside WORKDIR, and the sandbox blocks bash writes outside it.
+# Asking the user about a write that will be refused anyway is pointless.
 # Gate1
 DENY_LIST = ["rm", "shutdown", "sudo"]
 def check_deny_list(command: str) -> str | None:
@@ -16,14 +12,8 @@ def check_deny_list(command: str) -> str | None:
     return None
 
 # Gate 2, checking rule tables
-def is_outside_workspace(path: str) -> bool:
-    # WORKDIR = /home/user/project
-    # path = ../secret.txt
-    # full_path = /home/user/project/../secret.txt
-    full_path = WORKDIR / path
-    resolved_path = full_path.resolve()
-
-    return not resolved_path.is_relative_to(WORKDIR)
+SEPERATORS = ["\n", ";", "/", "&", "(", ")"]
+DESTRUCTIVE_WORDS = {"rm", "del"}
 
 
 def contains_destructive_words(command: str) -> bool | None:
@@ -43,22 +33,7 @@ PSEMISSION_RULES_TABLE = [
         "check": lambda args: contains_destructive_words(args.get("command", "")),
         "message": "Destructive command detect",
     },
-
-    {
-        "tool": "write_file",
-        "check": lambda args: is_outside_workspace(args.get("path", "")),
-        "message": "Confirm working in other directory/Workplace",
-    },
-
-    {
-        "tool": "edit_file",
-        "check": lambda args: is_outside_workspace(args.get("path", "")),
-        "message": "Confirm working in other directory/Workplace",
-    },
 ]
-
-SEPERATORS = ["\n", ";", "/", "&", "(", ")"]
-DESTRUCTIVE_WORDS = {"rm", "del"}
 
 
 def check_rules(command: str, args: dict) -> str | None:

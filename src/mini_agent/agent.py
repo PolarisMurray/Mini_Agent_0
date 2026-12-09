@@ -1,8 +1,9 @@
 import json
 
 from mini_agent.config import client, MODEL_ID
+from mini_agent.memory import compact
+from mini_agent.permission import check_permissions
 from mini_agent.tools import TOOL_REGISTRY, TOOLS_SCHEMAS
-from openai.types.chat import ChatCompletionMessage
 
 MAX_TURNS = 50  # safety limit, so a confused model cannot loop forever
 
@@ -41,6 +42,9 @@ def agent_loop(
     """
 
     for _ in range(MAX_TURNS):
+
+        # Keep the history under the context budget (in place).
+        compact(messages)
 
         response = client.chat.completions.create(
             model=MODEL_ID,
@@ -100,7 +104,16 @@ def agent_loop(
 
                 else:
                     print(f"  ⎿ {tool_name} {arguments}")
-                    output = str(tools[tool_name].execute(arguments))
+
+                    # Gates run before the tool; a denial goes back to
+                    # the model as the tool result, so it can adapt.
+                    denied = check_permissions(tool_name, arguments)
+
+                    if denied:
+                        output = f"Permission denied: {denied}"
+                    else:
+                        output = str(tools[tool_name].execute(arguments))
+
                     print(f"    {preview(output)}")
 
             except Exception as e:

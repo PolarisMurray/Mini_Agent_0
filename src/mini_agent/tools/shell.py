@@ -1,30 +1,7 @@
-import subprocess
-
-from mini_agent.config import WORKDIR
+from mini_agent.sandbox import SANDBOX
 
 
 def run_bash(command):
-    try:
-        result = subprocess.run(
-            command,
-            shell=True,
-            cwd=WORKDIR,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-
-        output = result.stdout
-
-        if result.stderr:
-            output += "\nSTDERR:\n" + result.stderr
-
-        output += f"\nEXIT CODE: {result.returncode}"
-
-        return output
-
-    except subprocess.TimeoutExpired:
-        return "Error: command timed out after 30 seconds."
-
-    except Exception as e:
-        return f"Error: {type(e).__name__}: {e}"
+    # The sandbox owns cwd, env, timeout, resource limits and output size.
+    # It also keeps .env secrets (e.g. DEEPSEEK_API_KEY) out of the shell.
+    return SANDBOX.run(command).to_text()
