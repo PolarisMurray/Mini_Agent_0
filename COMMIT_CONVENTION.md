@@ -70,11 +70,11 @@ fix(tools): stop read_file from escaping the working directory
 ```
 
 ```
-feat(skills): add polite-email skill
+feat(skills): add debugging skill
 
-Emails were sometimes blunt and had inconsistent sign-offs.
-The skill enforces a polite structure and the fixed sign-off
-"Best, Murray".
+The agent often edited code before reproducing the error.
+The skill makes it reproduce, locate, fix, then re-run the
+failing command before reporting success.
 ```
 
 ```
